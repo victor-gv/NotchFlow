@@ -9,6 +9,8 @@ struct PrimarySessionCard: View {
     let session: AgentSession
     let now: Date
     var childSummary: String?
+    /// The conversation's `/rename` name, when one resolved. Best-effort.
+    var sessionName: String?
     var canJump: Bool = true
     let onJump: () -> Void
     @State private var isHovered = false
@@ -33,6 +35,10 @@ struct PrimarySessionCard: View {
                         .font(.system(size: 14, weight: .bold, design: .rounded))
                         .foregroundStyle(.white)
                         .lineLimit(1)
+                        // Three segments in 560pt: middle truncation keeps
+                        // both the project and the session name readable,
+                        // and stops a long label shoving the badges out.
+                        .truncationMode(.middle)
                     if session.parentId != nil {
                         Text("SUBAGENT")
                             .font(.system(size: 8, weight: .bold, design: .rounded))
@@ -93,13 +99,7 @@ struct PrimarySessionCard: View {
     }
 
     private var titleLine: String {
-        let project = session.cwd.map { URL(fileURLWithPath: $0).lastPathComponent }
-            ?? session.agent.displayName
-        if let headline = session.prompt?
-            .split(separator: "\n").first.map(String.init), !headline.isEmpty {
-            return "\(project) · \(headline)"
-        }
-        return project
+        SessionLabel.titleLine(session: session, name: sessionName)
     }
 
     /// One readable line: a command's first line, trimmed, never a wall of
@@ -152,6 +152,8 @@ struct SwarmRow: View {
     let session: AgentSession
     let now: Date
     var childSummary: String?
+    /// The conversation's `/rename` name, when one resolved. Best-effort.
+    var sessionName: String?
     var canJump: Bool = true
     let onJump: () -> Void
     @State private var isHovered = false
@@ -179,6 +181,8 @@ struct SwarmRow: View {
                     .font(.system(size: 11.5, weight: .semibold, design: .rounded))
                     .foregroundStyle(.white.opacity(0.92))
                     .lineLimit(1)
+                    // Same middle truncation as the other two row styles.
+                    .truncationMode(.middle)
                 if let tool = session.tool {
                     Text(tool)
                         .font(.system(size: 10, weight: .bold, design: .monospaced))
@@ -210,12 +214,7 @@ struct SwarmRow: View {
     }
 
     private var title: String {
-        let project = session.cwd.map { URL(fileURLWithPath: $0).lastPathComponent }
-            ?? session.agent.displayName
-        if let headline = session.prompt?.split(separator: "\n").first.map(String.init) {
-            return "\(project) · \(headline)"
-        }
-        return project
+        SessionLabel.titleLine(session: session, name: sessionName)
     }
 
     private var elapsed: String {
@@ -325,6 +324,8 @@ struct SessionRow: View {
     let session: AgentSession
     let now: Date
     var childSummary: String?
+    /// The conversation's `/rename` name, when one resolved. Best-effort.
+    var sessionName: String?
     var canJump: Bool = true
     let onJump: () -> Void
     @State private var isHovered = false
@@ -353,6 +354,8 @@ struct SessionRow: View {
                             .font(.system(size: 12.5, weight: .bold, design: .rounded))
                             .foregroundStyle(.white)
                             .lineLimit(1)
+                            // Same middle truncation as the other two row styles.
+                            .truncationMode(.middle)
                         if session.parentId != nil {
                             Text("SUBAGENT")
                                 .font(.system(size: 8, weight: .bold, design: .rounded))
@@ -415,13 +418,7 @@ struct SessionRow: View {
     }
 
     private var rowTitle: String {
-        let project = session.cwd.map { URL(fileURLWithPath: $0).lastPathComponent }
-            ?? session.agent.displayName
-        if let headline = session.prompt?
-            .split(separator: "\n").first.map(String.init), !headline.isEmpty {
-            return "\(project) · \(headline)"
-        }
-        return project
+        SessionLabel.titleLine(session: session, name: sessionName)
     }
 
     private var summary: String {

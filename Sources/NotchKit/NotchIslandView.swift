@@ -293,6 +293,7 @@ public struct NotchIslandView: View {
                             session: session,
                             now: timeline.date,
                             childSummary: childSummary(of: session),
+                            sessionName: model.sessionName(of: session),
                             canJump: !model.isHeadless(session)
                         ) {
                             model.focus(session)
@@ -315,6 +316,7 @@ public struct NotchIslandView: View {
                 session: primary,
                 now: now,
                 childSummary: childSummary(of: primary),
+                sessionName: model.sessionName(of: primary),
                 canJump: !model.isHeadless(primary),
                 onJump: { model.focus(primary) }
             )
@@ -325,6 +327,7 @@ public struct NotchIslandView: View {
                 session: session,
                 now: now,
                 childSummary: childSummary(of: session),
+                sessionName: model.sessionName(of: session),
                 canJump: !model.isHeadless(session),
                 onJump: { model.focus(session) }
             )
@@ -341,6 +344,7 @@ public struct NotchIslandView: View {
                 session: session,
                 now: now,
                 childSummary: childSummary(of: session),
+                sessionName: model.sessionName(of: session),
                 canJump: !model.isHeadless(session)
             ) {
                 model.focus(session)

@@ -29,6 +29,9 @@ public final class AppModel: ObservableObject {
     @Published private(set) var isExpanded = false
     @Published public private(set) var pendingInteractions: [PendingInteraction] = []
     @Published private(set) var hooksInstalled = true
+    /// Best-effort `/rename` names, keyed by Claude Code session id. Empty
+    /// whenever Claude Code's internal session files are absent or unreadable.
+    @Published private(set) var claudeSessionNameById: [String: String] = [:]
     @Published public var geometry = NotchGeometry.fallback {
         didSet { hitTestState = (isExpanded, geometry.collapsedSize) }
     }
@@ -81,6 +84,7 @@ public final class AppModel: ObservableObject {
     private let codexMonitor = CodexQuotaMonitor()
     private let codexRollouts = CodexRolloutMonitor()
     private let claudeTranscripts = ClaudeTranscriptMonitor()
+    private let claudeSessionNames = ClaudeSessionNameMonitor()
     private let claudeMonitor = ClaudeQuotaMonitor()
     private var saveTask: Task<Void, Never>?
     private var hoverExpandTask: Task<Void, Never>?
@@ -118,6 +122,9 @@ public final class AppModel: ObservableObject {
         codexRollouts.start { [weak self] events in
             Task { @MainActor in self?.applyBatch(events) }
         }
+        claudeSessionNames.start { [weak self] names in
+            Task { @MainActor in self?.claudeSessionNameById = names }
+        }
         maintenanceTimer = Timer.scheduledTimer(withTimeInterval: 300, repeats: true) { [weak self] _ in
             Task { @MainActor in self?.runMaintenance() }
         }
@@ -150,6 +157,7 @@ public final class AppModel: ObservableObject {
         codexMonitor.stop()
         codexRollouts.stop()
         claudeTranscripts.stop()
+        claudeSessionNames.stop()
         claudeMonitor.stop()
         maintenanceTimer?.invalidate()
         maintenanceTimer = nil
@@ -159,6 +167,16 @@ public final class AppModel: ObservableObject {
         liveCostTimer = nil
         saveTask?.cancel()
         saveSnapshotNow()
+    }
+
+    /// The name the user gave this conversation with `/rename`, when Claude
+    /// Code published one. Nil is the normal, expected answer: subagents
+    /// carry their agent id as session id (`HookNormalizer`) and so match no
+    /// session file, Codex writes no such file at all, and Claude Code may
+    /// simply not be publishing one — all of which keep the label unchanged.
+    func sessionName(of session: AgentSession) -> String? {
+        guard session.parentId == nil, session.agent == .claude else { return nil }
+        return claudeSessionNameById[session.id]
     }
 
     private var sdkPidCache: [Int32: Bool] = [:]
@@ -196,6 +214,9 @@ public final class AppModel: ObservableObject {
         publish()
         refreshHooksInstalled()
         reconcileTranscriptFloor()
+        // Piggybacks on this existing 5-minute tick — no wakeup of its own —
+        // purely as a resync in case an FSEvents notification was missed.
+        claudeSessionNames.refresh()
         scheduleSave()
     }
 
